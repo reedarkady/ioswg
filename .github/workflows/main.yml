@@ -1,52 +1,51 @@
-name: Build WireGuard9 IPA (iOS 9.3.6 armv7)
+name: Build WireGuard9 IPA
 
 on:
-push:
-branches: [ main, master ]
-workflow_dispatch:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
 
 jobs:
-test-core:
-runs-on: ubuntu-latest
-steps:
-- uses: actions/checkout@v4
-- name: Run C99 WireGuard core unit tests
-run: |
-gcc -std=c99 -Wall -Wextra -O2 \
-core/wg_crypto.c core/wg_protocol.c core/wg_config.c tests/test_wg.c \
--o test_wg
-./test_wg
+  test-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run C99 WireGuard core unit tests
+        run: |
+          gcc -std=c99 -Wall -Wextra -O2 \
+            core/wg_crypto.c core/wg_protocol.c core/wg_config.c tests/test_wg.c \
+            -o test_wg
+          ./test_wg
 
-build-ipa:
-needs: test-core
-runs-on: ubuntu-22.04
-steps:
-- uses: actions/checkout@v4
+  build-ipa:
+    needs: test-core
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
-- name: Install build dependencies
-run: |
-sudo apt-get update
-sudo apt-get install -y zip unzip fakeroot git perl curl xz-utils build-essential libtinfo5
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zip unzip fakeroot git perl curl xz-utils build-essential libtinfo6
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5 || true
 
-- name: Setup Theos, SDKs and iOS toolchain
-run: |
-git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
-git clone --depth=1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
-curl -fsSL -o toolchain.tar.lzma "https://github.com/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma"
-mkdir -p "$HOME/theos/toolchain/linux/iphone"
-tar --lzma -xf toolchain.tar.lzma -C "$HOME/theos/toolchain/linux/iphone" --strip-components=1
-rm -f toolchain.tar.lzma
+      - name: Setup Theos, SDKs and iOS toolchain
+        run: |
+          git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
+          git clone --depth=1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
+          curl -fsSL -o toolchain.tar.lzma "https://github.com/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma"
+          mkdir -p "$HOME/theos/toolchain/linux/iphone"
+          tar --lzma -xf toolchain.tar.lzma -C "$HOME/theos/toolchain/linux/iphone" --strip-components=1
+          rm -f toolchain.tar.lzma
 
-- name: Build and package WireGuard9 IPA
-env:
-THEOS: ${{ github.workspace }}/../../theos
-run: |
-export THEOS="$HOME/theos"
-chmod +x build_ipa.sh
-./build_ipa.sh
+      - name: Build and package WireGuard9 IPA
+        run: |
+          export THEOS="$HOME/theos"
+          chmod +x build_ipa.sh
+          ./build_ipa.sh
 
-- name: Upload IPA artifact
-uses: actions/upload-artifact@v4
-with:
-name: WireGuard9-iOS9-armv7-ipa
-path: WireGuard9-iOS9-armv7.ipa
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WireGuard9-iOS9-armv7-ipa
+          path: WireGuard9-iOS9-armv7.ipa
