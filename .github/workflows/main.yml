@@ -20,18 +20,17 @@ jobs:
   build-ipa:
     needs: test-core
     runs-on: ubuntu-latest
+    container:
+      image: ubuntu:20.04
     steps:
-      - uses: actions/checkout@v4
-
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y zip unzip fakeroot git perl curl xz-utils build-essential libtinfo6 libxml2-dev
-          sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5 || true
-          LIBXML_PATH=$(find /usr/lib -name 'libxml2.so.*' 2>/dev/null | head -n 1)
-          if [ -n "$LIBXML_PATH" ] && [ ! -e /usr/lib/x86_64-linux-gnu/libxml2.so.2 ]; then
-            sudo ln -sf "$LIBXML_PATH" /usr/lib/x86_64-linux-gnu/libxml2.so.2
-          fi
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            ca-certificates git curl xz-utils zip unzip fakeroot \
+            perl build-essential libtinfo5 libxml2
+
+      - uses: actions/checkout@v4
 
       - name: Setup Theos, SDKs and iOS toolchain
         run: |
@@ -46,6 +45,7 @@ jobs:
       - name: Build and package WireGuard9 IPA
         run: |
           export THEOS="$HOME/theos"
+          export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
           chmod +x build_ipa.sh
           ./build_ipa.sh
 
