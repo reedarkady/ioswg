@@ -29,9 +29,10 @@ jobs:
           sudo apt-get install -y zip unzip fakeroot git perl curl xz-utils build-essential libtinfo6
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5 || true
 
-      - name: Setup Theos, SDKs and iOS toolchain
+- name: Setup Theos, SDKs and iOS toolchain
         run: |
           git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
+          rm -rf "$HOME/theos/sdks"
           git clone --depth=1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
           curl -fsSL -o toolchain.tar.lzma "https://github.com/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma"
           mkdir -p "$HOME/theos/toolchain/linux/iphone"
