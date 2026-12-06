@@ -44,6 +44,8 @@ jobs:
 
       - name: Build and package WireGuard9 IPA
         run: |
+          sed -i 's/-std=c99/-std=gnu99/g' PacketTunnel/Makefile App/Makefile
+          sed -i 's/clock_gettime(CLOCK_MONOTONIC, &ts);/gettimeofday((struct timeval *)\&ts, NULL);/' PacketTunnel/PacketTunnelProvider.m
           export THEOS="$HOME/theos"
           export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
           chmod +x build_ipa.sh
