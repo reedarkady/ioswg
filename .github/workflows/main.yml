@@ -26,11 +26,11 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y zip unzip fakeroot git perl curl xz-utils build-essential libtinfo6 libxml2 ldid || \
-          sudo apt-get install -y zip unzip fakeroot git perl curl xz-utils build-essential libtinfo6 libxml2
+          sudo apt-get install -y zip unzip fakeroot git perl curl xz-utils build-essential libtinfo6 libxml2-dev
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5 || true
-          if [ ! -e /usr/lib/x86_64-linux-gnu/libxml2.so.2 ] && [ -e /usr/lib/x86_64-linux-gnu/libxml2.so.16 ]; then
-            sudo ln -sf /usr/lib/x86_64-linux-gnu/libxml2.so.16 /usr/lib/x86_64-linux-gnu/libxml2.so.2
+          LIBXML_PATH=$(find /usr/lib -name 'libxml2.so.*' 2>/dev/null | head -n 1)
+          if [ -n "$LIBXML_PATH" ] && [ ! -e /usr/lib/x86_64-linux-gnu/libxml2.so.2 ]; then
+            sudo ln -sf "$LIBXML_PATH" /usr/lib/x86_64-linux-gnu/libxml2.so.2
           fi
 
       - name: Setup Theos, SDKs and iOS toolchain
