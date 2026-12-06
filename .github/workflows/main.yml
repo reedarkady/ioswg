@@ -1,70 +1,70 @@
 name: Build WireGuard9 IPA
 
 on:
-push:
-branches: [ main, master ]
-workflow_dispatch:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
 
 jobs:
-test-core:
-runs-on: ubuntu-latest
-steps:
-- uses: actions/checkout@v4
-- name: Run C99 WireGuard core unit tests
-run: |
-gcc -std=c99 -Wall -Wextra -O2 \
-core/wg_crypto.c core/wg_protocol.c core/wg_config.c tests/test_wg.c \
--o test_wg
-./test_wg
+  test-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run C99 WireGuard core unit tests
+        run: |
+          gcc -std=c99 -Wall -Wextra -O2 \
+            core/wg_crypto.c core/wg_protocol.c core/wg_config.c tests/test_wg.c \
+            -o test_wg
+          ./test_wg
 
-build-ipa:
-needs: test-core
-runs-on: ubuntu-latest
-container:
-image: ubuntu:20.04
-steps:
-- name: Install build dependencies
-run: |
-apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y \
-ca-certificates git curl xz-utils zstd zip unzip fakeroot \
-perl build-essential libtinfo5 libxml2
+  build-ipa:
+    needs: test-core
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:20.04
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            ca-certificates git curl xz-utils zstd zip unzip fakeroot \
+            perl build-essential libtinfo5 libxml2
 
-- uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-- name: Setup Theos, SDKs and iOS toolchain
-run: |
-git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
-rm -rf "$HOME/theos/sdks"
-git clone --depth=1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
-curl -fsSL -o toolchain.tar.zst "https://github.com/CRKatri/llvm-project/releases/download/swift-5.3.2-RELEASE/swift-5.3.2-RELEASE-ubuntu20.04.tar.zst"
-mkdir -p "$HOME/theos/toolchain/linux/iphone"
-tar -I zstd -xf toolchain.tar.zst -C "$HOME/theos/toolchain/linux/iphone" --strip-components=1
-rm -f toolchain.tar.zst
+      - name: Setup Theos, SDKs and iOS toolchain
+        run: |
+          git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
+          rm -rf "$HOME/theos/sdks"
+          git clone --depth=1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
+          curl -fsSL -o toolchain.tar.zst "https://github.com/CRKatri/llvm-project/releases/download/swift-5.3.2-RELEASE/swift-5.3.2-RELEASE-ubuntu20.04.tar.zst"
+          mkdir -p "$HOME/theos/toolchain/linux/iphone"
+          tar -I zstd -xf toolchain.tar.zst -C "$HOME/theos/toolchain/linux/iphone" --strip-components=1
+          rm -f toolchain.tar.zst
 
-- name: Build and package WireGuard9 IPA
-run: |
-rm -rf "$HOME/theos/sdks/iPhoneOS9.3.sdk" "$HOME/theos/sdks/iPhoneOS10.3.sdk"
-sed -i 's/9.3 10.3 11.2/11.4/g' build_ipa.sh
-sed -i 's/-std=c99/-std=gnu99 -fno-exceptions -mlong-calls/g' PacketTunnel/Makefile App/Makefile
-sed -i 's/^PacketTunnel_CFLAGS/PacketTunnel_OBJCFLAGS = -fno-exceptions -fno-objc-exceptions -fno-objc-arc-exceptions -mlong-calls\nPacketTunnel_CFLAGS/' PacketTunnel/Makefile
-sed -i 's/^WireGuard9_CFLAGS/WireGuard9_OBJCFLAGS = -fno-exceptions -fno-objc-exceptions -fno-objc-arc-exceptions -mlong-calls\nWireGuard9_CFLAGS/' App/Makefile
-sed -i 's|<time.h>|<sys/time.h>|' PacketTunnel/PacketTunnelProvider.m
-sed -i 's/clock_gettime(CLOCK_MONOTONIC, &ts);/gettimeofday((struct timeval *)\&ts, NULL);/' PacketTunnel/PacketTunnelProvider.m
-sed -i 's/ARCHS=armv7/ARCHS=armv7 FINALPACKAGE=1/g' build_ipa.sh
-sed -i 's|App/.theos/obj/WireGuard9.app|App/.theos/obj/armv7/WireGuard9.app|g' build_ipa.sh
-sed -i 's|PacketTunnel/.theos/obj/PacketTunnel.appex|PacketTunnel/.theos/obj/armv7/PacketTunnel.appex|g' build_ipa.sh
-export THEOS="$HOME/theos"
-export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
-if ! command -v ldid >/dev/null 2>&1 && [ ! -x "$THEOS/bin/ldid" ]; then
-curl -fsSL -o /usr/local/bin/ldid "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64"
-chmod +x /usr/local/bin/ldid
-fi
-chmod +x build_ipa.sh
-./build_ipa.sh
+      - name: Build and package WireGuard9 IPA
+        run: |
+          rm -rf "$HOME/theos/sdks/iPhoneOS9.3.sdk" "$HOME/theos/sdks/iPhoneOS10.3.sdk"
+          sed -i 's/9.3 10.3 11.2/11.4/g' build_ipa.sh
+          sed -i 's/-std=c99/-std=gnu99 -fno-exceptions -mlong-calls/g' PacketTunnel/Makefile App/Makefile
+          sed -i 's/^PacketTunnel_CFLAGS/PacketTunnel_OBJCFLAGS = -fno-exceptions -fno-objc-exceptions -fno-objc-arc-exceptions -mlong-calls\nPacketTunnel_CFLAGS/' PacketTunnel/Makefile
+          sed -i 's/^WireGuard9_CFLAGS/WireGuard9_OBJCFLAGS = -fno-exceptions -fno-objc-exceptions -fno-objc-arc-exceptions -mlong-calls\nWireGuard9_CFLAGS/' App/Makefile
+          sed -i 's|<time.h>|<sys/time.h>|' PacketTunnel/PacketTunnelProvider.m
+          sed -i 's/clock_gettime(CLOCK_MONOTONIC, &ts);/gettimeofday((struct timeval *)\&ts, NULL);/' PacketTunnel/PacketTunnelProvider.m
+          sed -i 's/ARCHS=armv7/ARCHS=armv7 FINALPACKAGE=1/g' build_ipa.sh
+          sed -i 's|App/.theos/obj/WireGuard9.app|App/.theos/obj/armv7/WireGuard9.app|g' build_ipa.sh
+          sed -i 's|PacketTunnel/.theos/obj/PacketTunnel.appex|PacketTunnel/.theos/obj/armv7/PacketTunnel.appex|g' build_ipa.sh
+          export THEOS="$HOME/theos"
+          export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
+          if ! command -v ldid >/dev/null 2>&1 && [ ! -x "$THEOS/bin/ldid" ]; then
+            curl -fsSL -o /usr/local/bin/ldid "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64"
+            chmod +x /usr/local/bin/ldid
+          fi
+          chmod +x build_ipa.sh
+          ./build_ipa.sh
 
-- name: Upload IPA artifact
-uses: actions/upload-artifact@v4
-with:
-name: WireGuard9-iOS9-armv7-ipa
-path: WireGuard9-iOS9-armv7.ipa
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WireGuard9-iOS9-armv7-ipa
+          path: WireGuard9-iOS9-armv7.ipa
