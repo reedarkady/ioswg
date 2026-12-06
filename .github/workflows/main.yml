@@ -45,12 +45,14 @@ jobs:
       - name: Build and package WireGuard9 IPA
         run: |
           rm -rf "$HOME/theos/sdks/iPhoneOS9.3.sdk"
-          sed -i 's/-std=c99/-std=gnu99 -fno-exceptions/g' PacketTunnel/Makefile App/Makefile
-          sed -i 's/^PacketTunnel_CFLAGS/PacketTunnel_OBJCFLAGS = -fno-exceptions -fno-objc-exceptions -fno-objc-arc-exceptions\nPacketTunnel_CFLAGS/' PacketTunnel/Makefile
-          sed -i 's/^WireGuard9_CFLAGS/WireGuard9_OBJCFLAGS = -fno-exceptions -fno-objc-exceptions -fno-objc-arc-exceptions\nWireGuard9_CFLAGS/' App/Makefile
+          sed -i 's/-std=c99/-std=gnu99 -fno-exceptions -mno-thumb/g' PacketTunnel/Makefile App/Makefile
+          sed -i 's/^PacketTunnel_CFLAGS/PacketTunnel_OBJCFLAGS = -fno-exceptions -fno-objc-exceptions -fno-objc-arc-exceptions -mno-thumb\nPacketTunnel_CFLAGS/' PacketTunnel/Makefile
+          sed -i 's/^WireGuard9_CFLAGS/WireGuard9_OBJCFLAGS = -fno-exceptions -fno-objc-exceptions -fno-objc-arc-exceptions -mno-thumb\nWireGuard9_CFLAGS/' App/Makefile
           sed -i 's|<time.h>|<sys/time.h>|' PacketTunnel/PacketTunnelProvider.m
           sed -i 's/clock_gettime(CLOCK_MONOTONIC, &ts);/gettimeofday((struct timeval *)\&ts, NULL);/' PacketTunnel/PacketTunnelProvider.m
           sed -i 's/ARCHS=armv7/ARCHS=armv7 FINALPACKAGE=1/g' build_ipa.sh
+          sed -i 's|App/.theos/obj/WireGuard9.app|App/.theos/obj/armv7/WireGuard9.app|g' build_ipa.sh
+          sed -i 's|PacketTunnel/.theos/obj/PacketTunnel.appex|PacketTunnel/.theos/obj/armv7/PacketTunnel.appex|g' build_ipa.sh
           export THEOS="$HOME/theos"
           export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
           if ! command -v ldid >/dev/null 2>&1 && [ ! -x "$THEOS/bin/ldid" ]; then
