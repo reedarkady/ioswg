@@ -1,0 +1,43 @@
+name: Build WireGuard9 IPA (iOS 9.3.6 armv7)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  test-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run C99 WireGuard core unit tests
+        run: |
+          gcc -std=c99 -Wall -Wextra -Werror -O2 \
+            core/wg_crypto.c core/wg_protocol.c core/wg_config.c tests/test_wg.c \
+            -o test_wg
+          ./test_wg
+
+  build-ipa:
+    needs: test-core
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zip unzip fakeroot
+
+      - name: Setup Theos
+        uses: beerpiss/theos-action@v1
+
+      - name: Build and package WireGuard9 IPA
+        run: |
+          chmod +x build_ipa.sh
+          ./build_ipa.sh
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WireGuard9-iOS9-armv7-ipa
+          path: WireGuard9-iOS9-armv7.ipa
