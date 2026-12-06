@@ -28,7 +28,7 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y \
             ca-certificates git curl xz-utils zstd zip unzip fakeroot \
-            perl build-essential libtinfo5 libxml2
+            perl build-essential libtinfo5 libxml2 libz3-dev
 
       - uses: actions/checkout@v4
 
