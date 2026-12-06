@@ -44,6 +44,7 @@ jobs:
 
       - name: Build and package WireGuard9 IPA
         run: |
+          rm -rf "$HOME/theos/sdks/iPhoneOS9.3.sdk"
           sed -i 's/-std=c99/-std=gnu99/g' PacketTunnel/Makefile App/Makefile
           sed -i 's|<time.h>|<sys/time.h>|' PacketTunnel/PacketTunnelProvider.m
           sed -i 's/clock_gettime(CLOCK_MONOTONIC, &ts);/gettimeofday((struct timeval *)\&ts, NULL);/' PacketTunnel/PacketTunnelProvider.m
