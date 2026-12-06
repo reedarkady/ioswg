@@ -44,7 +44,8 @@ jobs:
 
       - name: Build and package WireGuard9 IPA
         run: |
-          rm -rf "$HOME/theos/sdks/iPhoneOS9.3.sdk"
+          rm -rf "$HOME/theos/sdks/iPhoneOS9.3.sdk" "$HOME/theos/sdks/iPhoneOS10.3.sdk"
+          sed -i 's/9.3 10.3 11.2/11.4/g' build_ipa.sh
           sed -i 's/-std=c99/-std=gnu99 -fno-exceptions -mno-thumb/g' PacketTunnel/Makefile App/Makefile
           sed -i 's/^PacketTunnel_CFLAGS/PacketTunnel_OBJCFLAGS = -fno-exceptions -fno-objc-exceptions -fno-objc-arc-exceptions -mno-thumb\nPacketTunnel_CFLAGS/' PacketTunnel/Makefile
           sed -i 's/^WireGuard9_CFLAGS/WireGuard9_OBJCFLAGS = -fno-exceptions -fno-objc-exceptions -fno-objc-arc-exceptions -mno-thumb\nWireGuard9_CFLAGS/' App/Makefile
